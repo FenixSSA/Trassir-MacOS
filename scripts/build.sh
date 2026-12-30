@@ -43,8 +43,12 @@ if [[ "$mode" == qa-* ]]; then
     /usr/libexec/PlistBuddy -c 'Add :TrassirDisposableProfile bool true' "$plist"
 fi
 
-xcrun swiftc -swift-version 5 -target arm64-apple-macos14.0 -O \
-    -module-cache-path "$PWD/.local/module-cache" \
+swift_options=(-swift-version 5 -target arm64-apple-macos14.0 -O -module-cache-path "$PWD/.local/module-cache")
+sdk_version=$(xcrun --sdk macosx --show-sdk-version)
+if (( ${sdk_version%%.*} >= 26 )); then
+    swift_options+=(-D TRASSIR_LIQUID_GLASS)
+fi
+xcrun swiftc "${swift_options[@]}" \
     Sources/*.swift -o "$bundle/Contents/MacOS/TrassirMac"
 plutil -lint "$bundle/Contents/Info.plist"
 codesign --force --sign - "$bundle"

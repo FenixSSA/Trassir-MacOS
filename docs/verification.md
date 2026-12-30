@@ -32,6 +32,13 @@ macOS supplies the host clock.
 | Rendering | The corrected client launch uses the vendor OpenGL DLL with Mesa software rendering and QtWebEngine GPU compositing disabled. In the separately installed 4.9.19.0 client, the operator confirmed live camera images, native macOS window controls and resizing. DirectDraw and archive playback remain unverified. |
 | Local installation and profile import | The settings files were copied into the standalone prefix and checked byte for byte before launch. The operator confirmed live camera playback using the migrated profile. Release artifacts contain no user configuration or camera data. |
 
+## Launcher 0.2.0
+
+The isolated launcher checks on macOS 27.2.1 exercised the centered Liquid Glass
+splash, installer selection, confirmation and cancellation, and the handoff
+from the splash to a test client window. The blur fallback was exercised on
+the same host by compiling the AppKit appearance code without Liquid Glass.
+
 ## Package provenance
 
 Both official Windows installers are 32-bit Inno Setup executables carrying a

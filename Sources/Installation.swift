@@ -52,7 +52,7 @@ final class Installation {
     var finderIcon: URL? {
         bundledIcon == nil && fm.isReadableFile(atPath: extractedIcon.path) ? extractedIcon : nil
     }
-    private let clientBundleIdentifier: String
+    let clientBundleIdentifier: String
     private let clientBundleName: String
     private var lockFD: Int32 = -1
 
@@ -271,7 +271,7 @@ final class Installation {
         }
     }
 
-    private func prepareOfficialIcon() {
+    func prepareOfficialIcon() {
         guard bundledIcon == nil, !fm.isReadableFile(atPath: extractedIcon.path),
               let icon = try? ClientIcon.extract(from: client) else { return }
         try? icon.write(to: extractedIcon, options: .atomic)
