@@ -1,0 +1,32 @@
+{
+  "runtime": {
+    "version": "10.0.6",
+    "directory": "wswine.bundle",
+    "engine": {
+      "url": "https://github.com/Sikarugir-App/Engines/releases/download/v1.0/WS12WineSikarugir10.0_6.tar.xz",
+      "sha256": "9da7ee0cbf386522f3a9906943726d9c3c125dbbd9ab120e3cde80e88d6091b2"
+    },
+    "libraries": {
+      "url": "https://github.com/Sikarugir-App/Template/releases/download/v1.0/Template-1.0.31.tar.xz",
+      "sha256": "39f8d3ee1bfbb6f106cddef7a6106159b49d4ac5427e7f138f1284e7091a81f5"
+    },
+    "librariesDirectory": "Template-1.0.31.app/Contents/Frameworks"
+  },
+  "installers": [
+    {
+      "version": "4.9.19.0",
+      "url": "https://www.dssl.ru/files/trassir/Trassir-4.9.19.0-1334456-64-Release-client.exe",
+      "sha256": "8053f0ba55c60a269c1855aa97865baf7b1a284d96c616a5d98912a1f76e4525"
+    },
+    {
+      "version": "4.9.18.0",
+      "url": "https://www.dssl.ru/files/trassir/Trassir-4.9.18.0-1331105-64-Release-client.exe",
+      "sha256": "c4754fb2cdff2105216f058a6b814c38ce260eb2ab596f3d99bdf84740a7e235"
+    }
+  ],
+  "clientServicePack": {
+    "version": "4.9.19.0",
+    "url": "https://www.dssl.ru/files/trassir/Trassir-4.9.19.0-1334456-64-Release-client.pack",
+    "sha256": "b305c3d6344cb56867cc5a4dc2fd6381c39dd0ab59db116733234dac748b7624"
+  }
+}

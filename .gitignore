@@ -1,0 +1,16 @@
+# Default-deny. Add new publishable paths deliberately.
+*
+!/.gitignore
+!/LICENSE
+!/NOTICE.md
+!/README.md
+!/Makefile
+!/Sources/
+!/Sources/*.swift
+!/Resources/
+!/Resources/*.plist
+!/Resources/*.json
+!/scripts/
+!/scripts/*.sh
+!/docs/
+!/docs/*.md
