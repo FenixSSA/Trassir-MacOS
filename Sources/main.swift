@@ -138,6 +138,7 @@ final class Launcher: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 if let error {
                     self.showSetup(error: error)
                 } else {
+                    self.applyApplicationIcon()
                     let open = NSButton(title: "Open Client", target: self, action: #selector(self.openClient))
                     open.keyEquivalent = "\r"
                     self.display(message: "Installation complete.", buttons: [open])
@@ -152,6 +153,7 @@ final class Launcher: NSObject, NSApplicationDelegate, NSWindowDelegate {
             try installation.launchClient(status: progress)
         }, onProgress: { text in
             if text == Installation.openingMessage {
+                self.applyApplicationIcon()
                 self.window.orderOut(nil)
                 NSApp.setActivationPolicy(.accessory)
             }
@@ -189,6 +191,11 @@ final class Launcher: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 completion(errorMessage)
             }
         }
+    }
+
+    private func applyApplicationIcon() {
+        guard let resource = installation?.finderIcon, let image = NSImage(contentsOf: resource) else { return }
+        NSApp.applicationIconImage = image
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {

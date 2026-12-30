@@ -47,7 +47,11 @@ final class Installation {
     let components: Components
     let root: URL
     private let cachedDownloads: URL?
-    private let clientIcon: URL?
+    private let bundledIcon: URL?
+    private var extractedIcon: URL { root.appendingPathComponent("TRASSIR.icns") }
+    var finderIcon: URL? {
+        bundledIcon == nil && fm.isReadableFile(atPath: extractedIcon.path) ? extractedIcon : nil
+    }
     private let clientBundleIdentifier: String
     private let clientBundleName: String
     private var lockFD: Int32 = -1
@@ -61,7 +65,7 @@ final class Installation {
     private var frameworks: URL { runtime.appendingPathComponent("Frameworks", isDirectory: true) }
     private var wineDirectory: URL { runtime.appendingPathComponent(components.runtime.directory, isDirectory: true) }
     private var wine: URL { wineDirectory.appendingPathComponent("bin/wine") }
-    private var clientBundle: URL { runtime.appendingPathComponent("Client Window.app", isDirectory: true) }
+    private var clientBundle: URL { runtime.appendingPathComponent("\(clientBundleName).app", isDirectory: true) }
     private var clientLoader: URL { clientBundle.appendingPathComponent("Contents/MacOS/wine") }
     private var clientDirectory: URL { prefix.appendingPathComponent("drive_c/TRASSIR", isDirectory: true) }
     private var client: URL { clientDirectory.appendingPathComponent("t1client-vc142e.exe") }
@@ -71,7 +75,7 @@ final class Installation {
 
     init(bundle: Bundle) throws {
         components = try Components.load(from: bundle)
-        clientIcon = bundle.url(forResource: "TRASSIR", withExtension: "icns")
+        bundledIcon = bundle.url(forResource: "TRASSIR", withExtension: "icns")
         clientBundleIdentifier = (bundle.bundleIdentifier ?? "io.github.fenixssa.trassirmac") + ".client"
         if bundle.object(forInfoDictionaryKey: "TrassirDisposableProfile") as? Bool == true {
             clientBundleName = (bundle.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "TRASSIR QA") + " Client"
@@ -129,6 +133,12 @@ final class Installation {
             clientEnvironment["WINEDLLPATH"] = wineDirectory.appendingPathComponent("lib/wine").path
             clientEnvironment["WINESERVER"] = wineDirectory.appendingPathComponent("bin/wineserver").path
             clientEnvironment["WINELOADER"] = wine.path
+            // TRASSIR's embedded Qt browser needs software drawing in this Wine setup.
+            clientEnvironment["WINEDLLOVERRIDES"] = "opengl32=n,b;winemenubuilder.exe=d"
+            clientEnvironment["GALLIUM_DRIVER"] = "llvmpipe"
+            clientEnvironment["LIBGL_ALWAYS_SOFTWARE"] = "true"
+            clientEnvironment["QTWEBENGINE_CHROMIUM_FLAGS"] = "--disable-gpu --disable-gpu-compositing"
+            clientEnvironment["MVK_CONFIG_LOG_LEVEL"] = "1"
             process.environment = clientEnvironment
         } else if executable == wine {
             process.environment = environment
@@ -243,6 +253,7 @@ final class Installation {
             throw Failure("Setup did not complete in C:\\TRASSIR (exit code \(result)). Choose the installer to try again. See prefix/drive_c/trassir-install.log in the data folder for details.")
         }
         try hideWineTray()
+        prepareOfficialIcon()
         try Data().write(to: installedMarker, options: .atomic)
     }
 
@@ -251,6 +262,7 @@ final class Installation {
         try Data().write(to: log)
         try prepareRuntime(status: status)
         guard isInstalled else { throw Failure("The client is missing. Run the Windows installer again.") }
+        prepareOfficialIcon()
         try prepareClientBundle()
         try hideWineTray()
         status(Self.openingMessage)
@@ -259,11 +271,22 @@ final class Installation {
         }
     }
 
+    private func prepareOfficialIcon() {
+        guard bundledIcon == nil, !fm.isReadableFile(atPath: extractedIcon.path),
+              let icon = try? ClientIcon.extract(from: client) else { return }
+        try? icon.write(to: extractedIcon, options: .atomic)
+    }
+
     private func prepareClientBundle() throws {
-        guard !fm.isExecutableFile(atPath: clientLoader.path) else { return }
+        let clientIcon = bundledIcon ?? finderIcon
+        let bundleIcon = clientBundle.appendingPathComponent("Contents/Resources/TRASSIR.icns")
+        if fm.isExecutableFile(atPath: clientLoader.path),
+           clientIcon.map({ fm.contentsEqual(atPath: $0.path, andPath: bundleIcon.path) }) ?? true {
+            return
+        }
         let staging = try makeStagingDirectory()
         defer { try? fm.removeItem(at: staging) }
-        let bundle = staging.appendingPathComponent("Client Window.app", isDirectory: true)
+        let bundle = staging.appendingPathComponent(clientBundle.lastPathComponent, isDirectory: true)
         let contents = bundle.appendingPathComponent("Contents", isDirectory: true)
         let macOS = contents.appendingPathComponent("MacOS", isDirectory: true)
         try fm.createDirectory(at: macOS, withIntermediateDirectories: true)
@@ -274,6 +297,7 @@ final class Installation {
             "CFBundleExecutable": "wine",
             "CFBundleIdentifier": clientBundleIdentifier,
             "CFBundleName": clientBundleName,
+            "CFBundleDisplayName": clientBundleName,
             "CFBundlePackageType": "APPL",
             "CFBundleVersion": "1"
         ]
@@ -288,7 +312,13 @@ final class Installation {
         guard try run(URL(fileURLWithPath: "/usr/bin/codesign"), ["--force", "--sign", "-", bundle.path]) == 0 else {
             throw Failure("The local Wine client bundle could not be signed.")
         }
-        try fm.moveItem(at: bundle, to: clientBundle)
+        if fm.fileExists(atPath: clientBundle.path) {
+            _ = try fm.replaceItemAt(clientBundle, withItemAt: bundle)
+        } else {
+            try fm.moveItem(at: bundle, to: clientBundle)
+        }
+        let legacy = runtime.appendingPathComponent("Client Window.app", isDirectory: true)
+        if fm.fileExists(atPath: legacy.path) { try? fm.removeItem(at: legacy) }
     }
 
     private func hideWineTray() throws {

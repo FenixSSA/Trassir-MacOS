@@ -41,12 +41,21 @@ On an Apple silicon Mac with Xcode Command Line Tools or Xcode installed, run:
 Open `.local/build/TRASSIR.app` in Finder. You can move the built
 release app to Applications. The build uses the macOS SDK and produces a
 locally ad-hoc signed arm64 bundle. A downloaded distribution would need its
-own Developer ID signing and notarization. The project publishes source code.
+own Developer ID signing and notarization for a seamless first launch.
+Release archives contain the independent launcher. Building locally is the
+tested installation path for the ad-hoc signed app.
 
-For a locally authorized custom icon, set
-\`TRASSIR_ICON_FILE=/absolute/path/to/icon.icns\` when running the build. The
-build copies the icon into the local bundle and the client window uses that
-same icon. Verify redistribution rights before sharing a customized build.
+After installation, the launcher reads the original PNG icon from the official
+Windows client. The TRASSIR client window and Dock item use that icon. To give a
+local Finder bundle the same icon, build it with the icon that the launcher
+saved in its data folder:
+
+```sh
+TRASSIR_ICON_FILE="$HOME/Library/Application Support/TrassirMac/TRASSIR.icns" ./scripts/build.sh
+```
+
+A custom icon supplied this way stays in your local build. Redistribution
+rights for the vendor artwork are separate.
 
 For independent test profiles, run the same script with `qa-fresh` or
 `qa-upgrade`. Each QA app keeps a **Test Data** folder next to its bundle in
@@ -105,8 +114,10 @@ Rosetta. Wine WoW64 runs the 32-bit Inno Setup installer and the 64-bit client.
 Sikarugir Wine 10.0 revision 6 is paired with shared libraries from Sikarugir
 Template 1.0.31, including libinotify and GStreamer. The launcher extracts the
 library payload only and opens the Windows client with the upstream Wine
-loader in a local app bundle named **TRASSIR**. Wine's macOS display driver
-and built-in OpenGL provide the base rendering path. The project's prefix, runtime, child home and temporary
+loader in a local app bundle named **TRASSIR**. Wine's macOS display driver provides native window controls. The client uses
+the bundled Windows OpenGL DLL with Mesa's software renderer and disables
+QtWebEngine GPU compositing. This restored visible settings and live cameras
+in testing. The project's prefix, runtime, child home and temporary
 files live together under the app's data folder. The Windows client runs with
 your macOS user's privileges, and Wine exposes the host filesystem through its
 drive mappings.
